@@ -16,6 +16,12 @@ You may also wish to 'star' the project (click the star link on the project main
 
 ## Contributing as a developer
 
+### Conventions for agents and maintainers
+
+[AGENTS.md](AGENTS.md) holds the project conventions: what counts as a contract change, the module's
+own traps, and how to test. `CLAUDE.md` imports it. Read it before making changes, whether you are a
+person or a coding agent.
+
 ### Getting Started
 
 If you are looking to lend your development skills to the project, you can check the projects issue list to see what people may be looking for. Developers who already have an idea of what they might like to change should consider creating an issue to indicate to others of the work they are undertaking and commence any discussion on the possible solutions.
@@ -29,6 +35,22 @@ The following provides a good general guide ['Beginners Guide To Contributing'](
 Please keep your fork up-to date to reduce the risk of conflicts occurring when your come to submit any changes.
 
 It can also be worth considering if your changes may also require changes to documentation or dependent systems.
+
+### Running the tests
+
+The tests need KDB-X's `q`. From the repository root:
+
+```bash
+make test
+```
+
+That runs the four suites in `tests/`, each in a fresh process with `QPATH` at `modules/`. It finds `q` at
+`$QHOME/bin/q`, then `$QHOME/q`, then on your `PATH`; set `Q=/path/to/q` to choose another. Each `t)` line
+is an assertion. A failing one prints `FAIL` and its expression, and the suite exits 1. Please add
+assertions for any behaviour you change.
+
+To check the exposition format against Prometheus itself, start `examples/exporter.q` on a port and run
+`curl -s localhost:8080/metrics | promtool check metrics`.
 
 ### Submitting Changes
 
@@ -48,5 +70,7 @@ In order to have your pull request approved in a timely manner, please provide c
 
 [Grafana Documentation](https://grafana.com/docs/grafana/latest/)
 
-[KDB+ and q documentation](https://code.kx.com/q/)
+[KDB-X documentation](https://code.kx.com/kdb-x/)
+
+[KDB-X module framework](https://code.kx.com/kdb-x/modules/module-framework/quickstart.html)
 

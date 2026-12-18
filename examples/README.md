@@ -1,78 +1,77 @@
-# kdb+ interface for Prometheus-Exporter – example
+# Example usage of Prometheus Exporter interface
 
-The demonstration below is described in full [here](../docs/examples.md). 
-For clarity, the following is a summary.
+
+The demonstration described below uses [Docker Compose](https://docs.docker.com/compose/install/) to run an instance of Prometheus and [Grafana](https://grafana.com/) to gather metrics from a KDB-X process and present them on a pre-configured interactive dashboard.
+
+This is intended as a simple and quick way to run an environment to demonstrate the use of this interface and is not a suggestion of how an environment should be run and maintained. It is not intended as a production-ready example, only for demonstration and development.
+
 
 ## Requirements
 
-This demonstration requires a Docker instance capable of running a Unix-based container e.g. Docker Desktop for Mac/Linux/Windows 19 Pro with internet access.
+- KDB-X (the `kx.prom` module uses the KDB-X module framework; it does not load on kdb+ 4.x — see the [migration guide](../docs/migration.md))
+- A Docker instance capable of running Linux containers with Internet access, e.g. Docker Desktop for Mac, Linux, or Windows (Docker Engine 20.10 or later, so `host.docker.internal` resolves on Linux as well as macOS/Windows)
+
 
 ## Setup
 
-Start a q session locally on port 8080, running `exporter.q` from this folder via the command
+### Start the exporter
+
+Either install the module onto the module search path following the [install guide](../docs/install.md), or point `QPATH` at the repository's `modules/` directory. From the repository root, the following starts a KDB-X process on port 8080 with all of the built-in event-handler metrics enabled:
 
 ```bash
-q ../q/exporter.q -p 8080
+QPATH=$PWD/modules q examples/exporter.q -p 8080
 ```
 
-This will expose the metrics associated with this process on port 8080 for consumption by Prometheus.
+Once running, view the currently exposed metrics at http://localhost:8080/metrics. The metric values shown are those at the time the URL is requested.
 
-Initialize a Docker environment containing a pre-configured Prometheus and Grafana setup from within the `DockerCompose` folder via
+`examples/exporter.q` is a two-line wrapper: it loads the module with `` prom:use`kx.prom `` and calls `prom.enableInstHdlr` for every handler. Use it as a template for adding the module to your own process; the only rule is to load it *after* your own `.z.*` handlers have been defined.
 
-**Windows/macOS**
+### Start Prometheus and Grafana
 
-Initialize the Docker instance
+From the `examples/DockerCompose` directory run
 
 ```bash
-docker-compose up
+docker compose up
 ```
 
-When finished running the demonstration stop the process using Ctrl-c or run
+The first run downloads the images and takes longer; subsequent runs start in a few seconds. Prometheus is configured in `prometheus.yml` to scrape the exporter on the Docker host at `host.docker.internal:8080` every 5 seconds. To monitor multiple targets or use service discovery, refer to the Prometheus documentation.
+
+When you have finished, press Ctrl-C in the running `docker compose` and then run
 
 ```bash
-docker-compose down
-```
-
-**Linux**
-
-Initialize the Docker instance
-
-```bash
-docker-compose -f docker-compose-linux.yml up
-```
-
-Run the following when the environment is to be stopped
-
-```bash
-docker-compose -f docker-compose-linux.yml down
-```
-
-## Example resource utilization
-
-Provided with the interface is the script `kdb_user_example.q`. This can be used to show an example of resources being consumed and monitored using Prometheus. The script will connect to the q session running on port 8080 as outlined above and attempt to use resources in a number of ways
-
-```bash
-q kdb_user_example.q
+docker compose down
 ```
 
 ## Accessing Prometheus and Grafana
 
-Once the Docker instance has been initialized, Prometheus and Grafana should be running on the following ports
+After starting the environment, Prometheus and Grafana are accessible on the ports mapped in `docker-compose.yml`:
 
-- Prometheus = http://localhost:9090
-- Grafana = http://localhost:3000
+-   Prometheus expression browser: http://localhost:9090
+-   Grafana: http://localhost:3000
 
-On the Prometheus front end you can monitor specific metrics as desired. Executing `up` for example will allow a user to check that the exporter is 'up'. If the demo is running correctly this will be 1 for your configured kdb+ instance.
+> For Grafana use `admin` and `pass` as the username and password.
 
-To log into Grafana on port 3000 use the following credentials
+In the Prometheus front-end, try the expression `up`. A `1` value for the `kdb` job indicates Prometheus can reach the exporter.
 
-- Username = admin
-- Password = pass
+On logging into Grafana, a pre-configured dashboard called `kdb+` is available from *Dashboards*. It shows example metrics from the exporter on port 8080: process and heap memory, symbol count, open handles, request rates per handler type, and request-duration heatmaps built from the `kdb_*_histogram_seconds` histograms.
 
-Once logged in, a pre-configured dashboard named `kdb+` should be available from the _Home_ dropdown. 
-This will give an example of monitoring, which can be be completed using the interface but is by no means exhaustive.
+If Prometheus is scraping more than one exporter, use the *Server* drop-down at the top of the dashboard to switch between instances.
 
-The following is an example of a generated dashboard from the above workflow
+The files in `grafana-config` contain the provisioned data source and dashboard; edit them to change the defaults between runs.
 
-![Grafana](grafana.png)
+Example dashboard (from an earlier version; the layout of the request and error panels has since changed):
 
+![Grafana_dash](../docs/grafana_kdb_example.png)
+
+
+## Example: resource utilization and custom metrics
+
+`examples/kdb_user_example.q` connects to the exporter on port 8080 and drives it with a mix of synchronous, asynchronous, HTTP and erroring requests every second, so the built-in metrics change. It also shows the custom-metric API: over the same handle it creates a labelled gauge, a histogram and a summary on the exporter (`prom.create`) and updates them (`prom.setv`, `prom.obs`) as the load runs.
+
+Run it from the repository root, in a second terminal, while the exporter is running:
+
+```bash
+q examples/kdb_user_example.q
+```
+
+Within a few seconds the panels on the Grafana `kdb+` dashboard start to move, and the `example_*` metrics appear at http://localhost:8080/metrics.

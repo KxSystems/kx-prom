@@ -1,0 +1,28 @@
+# The catalog entry: KX's module index reads this file from the GitHub root to list the module on the
+# developer centre. The dev repo's check:module-yml holds it to the recipe; set source.version when you
+# stamp the CHANGELOG for a release.
+name: q-kx-prom
+description: >-
+  Prometheus metrics for KDB-X: counters, gauges, histograms and summaries with labels, opt-in
+  instrumentation of the .z.* event handlers, and a /metrics endpoint in Prometheus text exposition format.
+homepage: https://github.com/KxSystems/kx-prom/tree/master/docs
+namespace: kx.prom
+
+source:
+  repo: https://github.com/KxSystems/kx-prom
+  version: 2.0.0
+  path: .
+
+license: Apache-2.0
+
+maintainers:
+  - github: KxSystems
+
+platforms:
+  - linux
+  - linux-arm
+  - mac
+  - mac-arm
+
+compatibility:
+  kdbx: ">=5.0.0"

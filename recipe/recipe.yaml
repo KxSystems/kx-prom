@@ -1,0 +1,44 @@
+# The conda package q-kx-prom: the kx.prom module, installed where a conda environment's module root expects
+# it (lib/q/mod/kx/prom). q-only, so one noarch package serves every platform.
+#
+#   rattler-build build -r recipe -c conda-forge
+#
+# No activation scripts and no QPATH: point QPATH at $CONDA_PREFIX/lib/q/mod yourself, as for every module.
+context:
+  version: ${{ env.get("PKG_VERSION", default="0.0.0") }}
+
+package:
+  name: q-kx-prom
+  version: ${{ version }}
+
+# The repo's root (public/ in the dev checkout), less what isn't the module, so LICENSE is in the work dir.
+source:
+  - path: ..
+    filter:
+      include:
+        - modules/kx/prom/*.q
+        - LICENSE
+
+build:
+  number: 0
+  noarch: generic
+  script:
+    - mkdir -p "${PREFIX}/lib/q/mod/kx/prom"
+    - cp modules/kx/prom/init.q modules/kx/prom/prom.q modules/kx/prom/evhdlr.q "${PREFIX}/lib/q/mod/kx/prom/"
+
+tests:
+  - script:
+      - test -f "${PREFIX}/lib/q/mod/kx/prom/init.q"
+      - test -f "${PREFIX}/lib/q/mod/kx/prom/prom.q"
+      - test -f "${PREFIX}/lib/q/mod/kx/prom/evhdlr.q"
+
+about:
+  summary: "kx.prom: Prometheus metrics for KDB-X"
+  description: |
+    kx.prom is a q module that exposes metrics from a KDB-X process to Prometheus: a Prometheus-client-style
+    metric API (counters, gauges, histograms and summaries, with labels), opt-in instrumentation of the .z.*
+    event handlers, and a /metrics endpoint in Prometheus text exposition format.
+  license: Apache-2.0
+  license_file: LICENSE
+  homepage: https://github.com/KxSystems/kx-prom
+  repository: https://github.com/KxSystems/kx-prom
